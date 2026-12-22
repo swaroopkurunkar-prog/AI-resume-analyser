@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Home{% endblock %} | SkillBridge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="/">SkillBridge</a>
+    <button class="nav-toggle" type="button" aria-label="Toggle menu" aria-expanded="false">&#9776;</button>
+    <nav id="nav-links" aria-label="Main navigation">
+      {% if session.get('user') %}
+        <a href="/dashboard" class="{{ 'active' if request.path == '/dashboard' }}" {% if request.path == '/dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+        <a href="/history" class="{{ 'active' if request.path == '/history' }}" {% if request.path == '/history' %}aria-current="page"{% endif %}>History</a>
+        <a href="/logout">Logout</a>
+      {% else %}
+        <a href="/login" class="{{ 'active' if request.path == '/login' }}" {% if request.path == '/login' %}aria-current="page"{% endif %}>Log in</a>
+        <a href="/signup" class="{{ 'active' if request.path == '/signup' }}" {% if request.path == '/signup' %}aria-current="page"{% endif %}>Sign up</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts" id="alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}" role="alert"
+                 data-autodismiss="{{ 'true' if category in ['success','info','message'] else 'false' }}">
+              <span class="alert-text">{{ message }}</span>
+              <button class="alert-close" type="button" aria-label="Dismiss message">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">&copy; 2026 SkillBridge. Resume text is sent to an AI service for analysis.</footer>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* ---------- Mobile menu ---------- */
+    var navToggle = document.querySelector('.nav-toggle');
+    if (navToggle) {
+      navToggle.addEventListener('click', function () {
+        var links = document.getElementById('nav-links');
+        if (!links) return;
+        var open = links.classList.toggle('open');
+        this.setAttribute('aria-expanded', String(open));
+      });
+    }
+
+    /* ---------- Password show / hide ---------- */
+    document.querySelectorAll('.pw button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var input = b.previousElementSibling;
+        if (!input) return;
+        var hidden = input.type === 'password';
+        input.type = hidden ? 'text' : 'password';
+        b.textContent = hidden ? 'Hide' : 'Show';
+        b.setAttribute('aria-pressed', String(hidden));
+      });
+    });
+
+    /* ---------- Flash alerts: manual close + auto dismiss ---------- */
+    document.querySelectorAll('.alert').forEach(function (alert) {
+      var close = alert.querySelector('.alert-close');
+
+      function dismiss() {
+        if (alert.classList.contains('leaving')) return;
+        alert.classList.add('leaving');
+        var done = false;
+        function remove() {
+          if (done) return;
+          done = true;
+          if (alert.parentNode) alert.parentNode.removeChild(alert);
+        }
+        alert.addEventListener('transitionend', remove, { once: true });
+        setTimeout(remove, 450); // fallback for reduced motion
+      }
+
+      if (close) close.addEventListener('click', dismiss);
+      if (alert.dataset.autodismiss === 'true') setTimeout(dismiss, 6000);
+    });
+
+    /* ---------- Shared form validation ---------- */
+    function fieldHint(input) {
+      var field = input.closest('.field');
+      return field ? field.querySelector('.hint') : null;
+    }
+
+    function setFieldState(input, msg) {
+      input.classList.toggle('invalid', !!msg);
+      var hint = fieldHint(input);
+      if (hint) hint.textContent = msg;
+      if (msg) {
+        input.classList.remove('shake');
+        void input.offsetWidth; // force reflow to restart the shake
+        input.classList.add('shake');
+      }
+    }
+
+    document.querySelectorAll('form[data-validate]').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        var ok = true;
+
+        form.querySelectorAll('input[required], input[data-match]').forEach(function (input) {
+          var msg = '';
+          var v = input.value.trim();
+
+          if (input.required && !v) {
+            msg = 'This field is required.';
+          } else if (input.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+            msg = 'Enter a valid email address.';
+          } else if (input.minLength > 0 && input.value.length < input.minLength) {
+            msg = 'Use at least ' + input.minLength + ' characters.';
+          } else if (input.dataset.match && input.value !== document.getElementById(input.dataset.match).value) {
+            msg = 'Passwords do not match.';
+          }
+
+          setFieldState(input, msg);
+          if (msg) ok = false;
+        });
+
+        if (!ok) {
+          e.preventDefault();
+          var first = form.querySelector('.invalid');
+          if (first) first.focus();
+        }
+      });
+
+      /* Clear errors as the user edits */
+      form.querySelectorAll('input').forEach(function (input) {
+        input.addEventListener('input', function () {
+          if (input.classList.contains('invalid')) {
+            input.classList.remove('invalid');
+            var hint = fieldHint(input);
+            if (hint) hint.textContent = '';
+          }
+        });
+        input.addEventListener('animationend', function () {
+          input.classList.remove('shake');
+        });
+      });
+    });
+
+
+    /* ---------- Entrance reveals: drop the animation after it finishes
+     so later inline styles (e.g. history filtering) are not overridden. */
+document.querySelectorAll('.reveal').forEach(function (el) {
+  function onEnd(e) {
+    if (e.target !== el) return;
+    el.classList.remove('reveal');
+    el.removeEventListener('animationend', onEnd);
+  }
+  el.addEventListener('animationend', onEnd);
+});
+
+    /* ---------- Clipboard helpers (shared by dashboard + history) ---------- */
+    function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text);
+      }
+      return new Promise(function (resolve, reject) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          resolve();
+        } catch (err) {
+          reject(err);
+        } finally {
+          ta.remove();
+        }
+      });
+    }
+
+    function enhanceCopy(root) {
+      if (!root) return;
+      root.querySelectorAll('.list li').forEach(function (li) {
+        if (li.querySelector('.copy-btn')) return;
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy-btn';
+        btn.textContent = 'Copy';
+        btn.setAttribute('aria-label', 'Copy to clipboard');
+
+        btn.addEventListener('click', function () {
+          var clone = li.cloneNode(true);
+          var inner = clone.querySelector('.copy-btn');
+          if (inner) inner.remove();
+
+          copyText(clone.textContent.trim()).then(function () {
+            btn.classList.add('copied');
+            btn.textContent = '✓ Copied!';
+            setTimeout(function () {
+              btn.classList.remove('copied');
+              btn.textContent = 'Copy';
+            }, 1600);
+          }).catch(function () {
+            btn.textContent = 'Failed';
+            setTimeout(function () { btn.textContent = 'Copy'; }, 1600);
+          });
+        });
+
+        li.appendChild(btn);
+      });
+    }
+
+    window.SkillBridge = { copyText: copyText, enhanceCopy: enhanceCopy };
+  })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,27 @@
+conditional- logic
+loops- menue system
+dictionary- store data
+
+
+Teacher:
+1- add students
+2- view all students
+3- checkresult
+4- exit
+
+=========================
+password Manager Program
+Uses:
+1- dictionary1
+2-loops
+3-conditional
+4- module: random
+5- file handaling
+
+website: password
+
+random module
+file read/write
+real world 
+
+

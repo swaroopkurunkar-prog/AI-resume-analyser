@@ -1,0 +1,7 @@
+SkillBridge
+
+Setup:
+1. Create a virtual environment.
+2. Install dependencies: pip install -r requirements.txt
+3. Set GEMINI_API_KEY and optional SECRET_KEY in .env.
+4. Run: python app.py
